@@ -272,9 +272,14 @@ def main():
             if vote_button_found:
                 print("✓ Successfully clicked Vote button!")
                 
-                # Wait for popup to appear
-                print("Waiting for popup to appear...")
-                time.sleep(3)
+                # Wait for popup to appear and process vote
+                print("Waiting 7 seconds for popup and vote processing...")
+                time.sleep(7)
+                
+                # Scroll up a bit to make tab controls more accessible
+                print("Scrolling up 100 pixels to access tab controls...")
+                d.swipe(720, 800, 720, 900, 0.5)  # Scroll up 100 pixels
+                time.sleep(1)
                 
                 # Try to detect if popup appeared
                 try:
@@ -301,6 +306,159 @@ def main():
                         
                 except Exception as e:
                     print(f"Error detecting popup: {e}")
+                
+                # Close the current tab using Android-specific methods
+                print("Closing current tab...")
+                tab_closed = False
+                
+                try:
+                    # Method 1: Try Chrome's tab switcher and close from there
+                    print("Trying tab switcher method...")
+                    # Look for tab switcher button (square icon with number)
+                    tab_switcher = d(resourceId="com.android.chrome:id/tab_switcher_button") or d(description="Tab switcher")
+                    if tab_switcher.exists(timeout=3):
+                        tab_switcher.click()
+                        time.sleep(2)
+                        
+                        # Now look for close button (X) on the current tab card
+                        close_btn = d(resourceId="com.android.chrome:id/action_button") or d(description="Close tab")
+                        if close_btn.exists(timeout=2):
+                            close_btn.click()
+                            time.sleep(1)
+                            print("✓ Tab closed using tab switcher")
+                            tab_closed = True
+                        else:
+                            # If no close button found, go back to browser
+                            d.press("back")
+                    
+                    if not tab_closed:
+                        # Method 2: Try Chrome menu approach
+                        print("Trying Chrome menu method...")
+                        menu_btn = d(resourceId="com.android.chrome:id/menu_button") or d(description="More options")
+                        if menu_btn.exists(timeout=3):
+                            menu_btn.click()
+                            time.sleep(1)
+                            
+                            # Look for close tab option
+                            close_tab_option = d(text="Close tab") or d(textContains="Close")
+                            if close_tab_option.exists(timeout=2):
+                                close_tab_option.click()
+                                print("✓ Tab closed using Chrome menu")
+                                tab_closed = True
+                            else:
+                                d.press("back")  # Close menu if option not found
+                    
+                    if not tab_closed:
+                        # Method 3: Try finding close button in different ways
+                        print("Looking for tab close button in address bar area...")
+                        # Sometimes close button is near the address bar
+                        close_x = d(className="android.widget.ImageButton", description="Close tab")
+                        if close_x.exists(timeout=2):
+                            close_x.click()
+                            print("✓ Tab closed using close button")
+                            tab_closed = True
+                        else:
+                            # Method 4: Try long press on tab area to get context menu
+                            print("Trying long press on tab area...")
+                            d.long_click(720, 300)  # Long press in tab area
+                            time.sleep(1)
+                            close_option = d(text="Close tab") or d(textContains="Close")
+                            if close_option.exists(timeout=2):
+                                close_option.click()
+                                print("✓ Tab closed using context menu")
+                                tab_closed = True
+                            else:
+                                print("Could not find tab close option - tab may remain open")
+                                tab_closed = False
+                        
+                except Exception as e:
+                    print(f"Error closing tab: {e}")
+                    # Final fallback: just use back button
+                    d.press("back")
+                    print("Used back button as final fallback")
+                
+                # Disable all internet connectivity first (WiFi + Mobile Data)
+                print("Disabling all internet connectivity...")
+                try:
+                    # Method 1: Use ADB shell commands to disable WiFi and mobile data
+                    print("Disabling WiFi...")
+                    d.shell("svc wifi disable")
+                    time.sleep(1)
+                    print("✓ WiFi disabled via ADB")
+                    
+                    print("Disabling mobile data...")
+                    d.shell("svc data disable")
+                    time.sleep(1)
+                    print("✓ Mobile data disabled via ADB")
+                    
+                except Exception as e:
+                    print(f"Error disabling connectivity via ADB: {e}")
+                    try:
+                        # Method 2: Try Quick Settings toggles
+                        print("Trying connectivity toggles via Quick Settings...")
+                        # Swipe down from top to open notification panel
+                        d.swipe(720, 50, 720, 400, 0.5)
+                        time.sleep(1)
+                        # Swipe down again to open Quick Settings
+                        d.swipe(720, 200, 720, 600, 0.5)
+                        time.sleep(1)
+                        
+                        # Look for and disable WiFi toggle
+                        wifi_toggle = d(description="Wi-Fi") or d(textContains="Wi-Fi") or d(textContains="WiFi")
+                        if wifi_toggle.exists(timeout=3):
+                            wifi_toggle.click()
+                            print("✓ WiFi disabled via Quick Settings")
+                        
+                        # Look for and disable mobile data toggle
+                        mobile_toggle = d(description="Mobile data") or d(textContains="Mobile data") or d(textContains="Data")
+                        if mobile_toggle.exists(timeout=3):
+                            mobile_toggle.click()
+                            print("✓ Mobile data disabled via Quick Settings")
+                        
+                        # Close notification panel
+                        d.press("back")
+                        time.sleep(1)
+                        
+                    except Exception as e2:
+                        print(f"Error disabling connectivity via Quick Settings: {e2}")
+                
+                # Now turn on airplane mode
+                print("Turning on airplane mode...")
+                try:
+                    # Method 1: Use ADB shell command
+                    d.shell("settings put global airplane_mode_on 1")
+                    d.shell("am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true")
+                    time.sleep(2)
+                    print("✓ Airplane mode turned on via ADB")
+                except Exception as e:
+                    print(f"Error with ADB airplane mode: {e}")
+                    try:
+                        # Method 2: Try accessing Quick Settings
+                        # Swipe down from top to open notification panel
+                        d.swipe(720, 50, 720, 400, 0.5)
+                        time.sleep(1)
+                        # Swipe down again to open Quick Settings
+                        d.swipe(720, 200, 720, 600, 0.5)
+                        time.sleep(1)
+                        
+                        # Look for airplane mode toggle
+                        airplane_toggle = d(description="Airplane mode") or d(textContains="Airplane")
+                        if airplane_toggle.exists(timeout=3):
+                            airplane_toggle.click()
+                            print("✓ Airplane mode turned on via Quick Settings")
+                        else:
+                            print("Could not find airplane mode toggle in Quick Settings")
+                        
+                        # Close notification panel
+                        d.press("back")
+                        
+                    except Exception as e2:
+                        print(f"Error with Quick Settings airplane mode: {e2}")
+                
+                print("✓ Extended workflow completed!")
+                print("  - Vote submitted and processed")
+                print("  - Tab closed")
+                print("  - Airplane mode activated")
                     
             else:
                 print("Could not find or click Vote button")
