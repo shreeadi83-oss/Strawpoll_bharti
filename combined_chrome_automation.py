@@ -87,7 +87,7 @@ def main():
         
         # Scroll down to find the radio button options in one motion  
         print("Scrolling down 2500 pixels to reach Bharti Giradkar option...")
-        d.swipe(720, 2500, 720, 0, 1.8)  # Scroll down 2500 pixels
+        d.swipe(360, 1283, 360, 320, 1.8)  # Scroll down for 720x1604 screen
         time.sleep(3)
         
         # Look for the specific radio button option "भारती जितू गिरडकर, भाजप"
@@ -182,7 +182,7 @@ def main():
             try:
                 print("Trying to find poll options by coordinate clicking...")
                 # Scroll down a bit more to ensure we see all options
-                d.swipe(500, 700, 500, 500, 0.3)
+                d.swipe(360, 700, 360, 500, 0.3)
                 time.sleep(1)
                 
                 # Try clicking in areas where poll options typically appear
@@ -201,7 +201,7 @@ def main():
             
             # Now scroll down much further to find the Vote button and IP restriction text
             print("Scrolling down 2500 pixels to reach Vote button area...")
-            d.swipe(720, 2500, 720, 0, 2.0)  # Scroll down 2500 pixels to reach Vote button
+            d.swipe(360, 1283, 360, 320, 2.0)  # Scroll down to reach Vote button on 720x1604 screen
             time.sleep(3)
             
             # Look for the "One vote per IP-Address allowed" text first
@@ -283,7 +283,7 @@ def main():
                 
                 # Scroll up to make tab controls more accessible
                 print("Scrolling up 300 pixels to access tab controls...")
-                d.swipe(720, 800, 720, 1100, 0.5)  # Scroll up 300 pixels
+                d.swipe(360, 800, 360, 1100, 0.5)  # Scroll up slightly
                 time.sleep(1)
                 
                 # Try to detect if popup appeared
@@ -402,10 +402,10 @@ def main():
                         # Method 2: Try Quick Settings toggles
                         print("Trying connectivity toggles via Quick Settings...")
                         # Swipe down from top to open notification panel
-                        d.swipe(720, 50, 720, 400, 0.5)
+                        d.swipe(360, 50, 360, 400, 0.5)
                         time.sleep(1)
                         # Swipe down again to open Quick Settings
-                        d.swipe(720, 200, 720, 600, 0.5)
+                        d.swipe(360, 200, 360, 600, 0.5)
                         time.sleep(1)
                         
                         # Look for and disable WiFi toggle
@@ -427,23 +427,26 @@ def main():
                     except Exception as e2:
                         print(f"Error disabling connectivity via Quick Settings: {e2}")
                 
-                # Now turn on airplane mode
+                # Now turn on airplane mode (gently to avoid killing Chrome)
                 print("Turning on airplane mode...")
                 try:
-                    # Method 1: Use ADB shell command
+                    # Wait a bit to ensure Chrome tab is properly closed first
+                    time.sleep(3)
+                    # Method 1: Use ADB shell command with longer delays
                     d.shell("settings put global airplane_mode_on 1")
+                    time.sleep(1)
                     d.shell("am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true")
-                    time.sleep(2)
+                    time.sleep(5)  # Longer delay to let system stabilize
                     print("✓ Airplane mode turned on via ADB")
                 except Exception as e:
                     print(f"Error with ADB airplane mode: {e}")
                     try:
                         # Method 2: Try accessing Quick Settings
                         # Swipe down from top to open notification panel
-                        d.swipe(720, 50, 720, 400, 0.5)
+                        d.swipe(360, 50, 360, 400, 0.5)
                         time.sleep(1)
                         # Swipe down again to open Quick Settings
-                        d.swipe(720, 200, 720, 600, 0.5)
+                        d.swipe(360, 200, 360, 600, 0.5)
                         time.sleep(1)
                         
                         # Look for airplane mode toggle
@@ -476,6 +479,24 @@ def main():
         print("PHASE 2: CHROME SETTINGS DATA CLEANUP")
         print("=" * 60)
         
+        # First ensure Chrome is active and ready
+        print("Ensuring Chrome is active...")
+        try:
+            current_app = d.app_current()
+            if current_app.get('package') != 'com.android.chrome':
+                print("Chrome not active, bringing it to foreground...")
+                d.app_start("com.android.chrome")
+                time.sleep(3)
+            else:
+                print("Chrome is active, checking UI state...")
+                
+            # Try to bring Chrome to foreground anyway
+            d.app_start("com.android.chrome")
+            time.sleep(2)
+            print("✓ Chrome is ready for Phase 2")
+        except Exception as e:
+            print(f"Warning: Could not verify Chrome state: {e}")
+        
         # Step 1: Click the 3 vertical dots menu at top right
         print("Step 1: Opening Chrome menu (3 dots)...")
         menu_btn = d(resourceId="com.android.chrome:id/menu_button") or d(description="More options") or d(description="Open main menu")
@@ -501,7 +522,7 @@ def main():
         # Step 3: Scroll down once for 3000 pixels and select "Site Settings"
         print("Step 3: Scrolling down 3000 pixels to find Site Settings...")
         # Single scroll down 3000 pixels
-        d.swipe(720, 3000, 720, 0, 1.0)  # Scroll down 3000 pixels
+        d.swipe(360, 1283, 360, 320, 1.0)  # Scroll down for settings on 720x1604 screen
         time.sleep(2)
         
         site_settings = d(text="Site settings") or d(textContains="Site settings")
@@ -517,9 +538,9 @@ def main():
         # Step 4: Three fast scrolls to find Data Stored
         print("Step 4: Three fast scrolls to find Data Stored...")
         # Three fast scrolls down to reach Data Stored
-        d.swipe(720, 2500, 720, 100, 0.5)
-        d.swipe(720, 2500, 720, 100, 0.5)  
-        d.swipe(720, 2500, 720, 100, 0.5)
+        d.swipe(360, 1283, 360, 200, 0.5)
+        d.swipe(360, 1283, 360, 200, 0.5)  
+        d.swipe(360, 1283, 360, 200, 0.5)
         time.sleep(2)
         
         # Look specifically for "Data Stored" or similar options
@@ -577,7 +598,7 @@ def main():
                 break
             else:
                 # Scroll down to find the button
-                d.swipe(720, 1500, 720, 800, 0.8)
+                d.swipe(360, 1200, 360, 600, 0.8)
                 time.sleep(1)
         else:
             print("✗ Could not find Delete all data button")
@@ -636,10 +657,10 @@ def main():
                 # Method 2: Try accessing Quick Settings
                 print("Trying Quick Settings method to turn off airplane mode...")
                 # Swipe down from top to open notification panel
-                d.swipe(720, 50, 720, 400, 0.5)
+                d.swipe(360, 50, 360, 400, 0.5)
                 time.sleep(1)
                 # Swipe down again to open Quick Settings
-                d.swipe(720, 200, 720, 600, 0.5)
+                d.swipe(360, 200, 360, 600, 0.5)
                 time.sleep(1)
                 
                 # Look for airplane mode toggle and turn it off
@@ -657,6 +678,23 @@ def main():
             except Exception as e2:
                 print(f"Error with Quick Settings airplane mode off: {e2}")
         
+        # Check if Chrome is still running and restart if needed
+        print("Checking Chrome app status...")
+        try:
+            current_app = d.app_current()
+            if current_app.get('package') != 'com.android.chrome':
+                print("Chrome was closed during airplane mode, restarting...")
+                d.app_start("com.android.chrome")
+                time.sleep(3)
+                print("✓ Chrome restarted successfully")
+            else:
+                print("✓ Chrome is still running")
+        except Exception as e:
+            print(f"Error checking Chrome status: {e}")
+            print("Attempting to restart Chrome anyway...")
+            d.app_start("com.android.chrome")
+            time.sleep(3)
+        
         # Re-enable WiFi
         print("Re-enabling WiFi...")
         try:
@@ -670,10 +708,10 @@ def main():
                 # Method 2: Try Quick Settings toggles
                 print("Trying WiFi toggle via Quick Settings...")
                 # Swipe down from top to open notification panel
-                d.swipe(720, 50, 720, 400, 0.5)
+                d.swipe(360, 50, 360, 400, 0.5)
                 time.sleep(1)
                 # Swipe down again to open Quick Settings
-                d.swipe(720, 200, 720, 600, 0.5)
+                d.swipe(360, 200, 360, 600, 0.5)
                 time.sleep(1)
                 
                 # Look for and enable WiFi toggle
@@ -702,10 +740,10 @@ def main():
                 # Method 2: Try Quick Settings toggles
                 print("Trying mobile data toggle via Quick Settings...")
                 # Swipe down from top to open notification panel
-                d.swipe(720, 50, 720, 400, 0.5)
+                d.swipe(360, 50, 360, 400, 0.5)
                 time.sleep(1)
                 # Swipe down again to open Quick Settings
-                d.swipe(720, 200, 720, 600, 0.5)
+                d.swipe(360, 200, 360, 600, 0.5)
                 time.sleep(1)
                 
                 # Look for and enable mobile data toggle
