@@ -20,8 +20,25 @@ def log_message(message, start_time=None):
 
 def execute_adb_command(command):
     """Execute ADB command and return result"""
+    import os
     try:
-        adb_path = "/Users/adityanittala/Library/Android/sdk/platform-tools/adb"
+        # Try multiple ADB paths
+        adb_paths = [
+            "/Users/adityanittala/Library/Android/sdk/platform-tools/adb",
+            "adb",  # If in PATH
+            "/usr/local/bin/adb",
+            "/opt/homebrew/bin/adb"
+        ]
+        
+        adb_path = None
+        for path in adb_paths:
+            if path == "adb" or os.path.exists(path):
+                adb_path = path
+                break
+        
+        if not adb_path:
+            return False, "", "ADB not found in any expected location"
+        
         full_command = [adb_path] + command.split()
         result = subprocess.run(full_command, capture_output=True, text=True, timeout=10)
         return result.returncode == 0, result.stdout.strip(), result.stderr.strip()
@@ -365,23 +382,30 @@ def complete_automation_cycle():
             time.sleep(1)
             log_message("✓ Clicked tabs button via coordinates", start_time)
         
-        # Take screenshot to verify we're in tabs view
-        timestamp_before = int(time.time())
-        before_path = f"/Users/adityanittala/Desktop/StrawPoll/optimized/before_tab_close_{timestamp_before}.png"
-        d.screenshot(before_path)
-        log_message(f"📸 TABS VIEW screenshot: {before_path}", start_time)
         
-        # Now click the X button to close the tab
-        d.click(295, 338)  # Use the original X coordinates from the tabs view
+        # Method 1: Try to find close button by accessibility description
+        close_button = d(description="Close tab")
+        if close_button.exists():
+            close_button.click()
+            log_message("✓ Tab closed via accessibility description", start_time)
+        else:
+            # Method 2: Try resource ID for close button
+            close_by_id = d(resourceId="com.android.chrome:id/close_btn")
+            if close_by_id.exists():
+                close_by_id.click()
+                log_message("✓ Tab closed via resource ID", start_time)
+            else:
+                # Method 3: ADB command to close current tab (Chrome shortcut)
+                log_message("Using ADB key event to close tab (Ctrl+W)", start_time)
+                execute_adb_command("shell input keyevent --longpress KEYCODE_CTRL_LEFT")
+                time.sleep(0.1)
+                execute_adb_command("shell input keyevent KEYCODE_W")
+                execute_adb_command("shell input keyevent KEYCODE_CTRL_LEFT")  # Release Ctrl
+                log_message("✓ Tab closed via ADB keyboard shortcut", start_time)
+        
         time.sleep(2)
         
-        # Take screenshot AFTER clicking
-        timestamp_after = int(time.time())
-        after_path = f"/Users/adityanittala/Desktop/StrawPoll/optimized/after_tab_close_{timestamp_after}.png"
-        d.screenshot(after_path)
-        log_message(f"📸 AFTER close screenshot: {after_path}", start_time)
-        
-        log_message("✓ Tab close attempted at X button (295, 338)", start_time)
+        log_message("✓ Tab close attempted", start_time)
         
         time.sleep(1)
         
